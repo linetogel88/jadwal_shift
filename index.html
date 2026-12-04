@@ -1046,7 +1046,7 @@ body {
 <script>
 const SHEET_ID = "1PF5foBN9USoU7XBct6u4uOObUdnH30c1MPoKzHuhv6w";
 const GID = "0";
-const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json&gid=${GID}`;
+const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json&gid=${GID}&headers=0`;
 const roleOrder = ["CS LINE", "CS", "KKS", "KS"];
 const hariIndonesia = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
 const bulanInggris = ["JANUARY", "FEBRUARY", "MARCH", "APRIL", "MAY", "JUNE", "JULY", "AUGUST", "SEPTEMBER", "OCTOBER", "NOVEMBER", "DECEMBER"];
@@ -1343,20 +1343,46 @@ function fetchData(isRefresh) {
     
     function getCell(r,c) { const cell = rows[r]?.c[c]; if (!cell) return ""; let val = ""; if (cell.f !== undefined && cell.f !== null) val = cell.f; else if (cell.v !== undefined && cell.v !== null) val = cell.v; else val = ""; return String(val).trim(); }
     
-    let tanggalRowIndex = -1;
-    for (let r = 0; r <= Math.min(10, rows.length - 1); r++) { for (let col = 4; col < totalCols; col++) { const val = getCell(r, col); if (val && (val.includes("Date") || val.match(/\d/) || val.includes("/") || val.includes("-") || val.includes(","))) { tanggalRowIndex = r; break; } } if (tanggalRowIndex !== -1) break; }
-    if (tanggalRowIndex === -1) throw new Error("Tidak menemukan baris tanggal");
-    
+    // Detect the staff block from exact role values, preferring the original layout on ties.
+    let nameCol = 1, roleCol = 3, bestScore = 0;
+    const candidates = [3, ...Array.from({length: Math.max(0, totalCols - 2)}, (_, i) => i + 2).filter(c => c !== 3)];
+    for (const c of candidates) {
+      if (c >= totalCols) continue;
+      let score = 0;
+      for (let r = 0; r < rows.length; r++) {
+        if (roleOrder.includes(getCell(r,c).toUpperCase()) && getCell(r,c-2)) score++;
+      }
+      if (score > bestScore) { bestScore = score; roleCol = c; nameCol = c - 2; }
+    }
+    const firstShiftCol = roleCol + 1;
     let startRow = -1;
-    for (let r = 3; r < rows.length; r++) { if (getCell(r, 1).length > 0) { startRow = r; break; } }
+    for (let r = 0; r < rows.length; r++) {
+      if (getCell(r,nameCol) && roleOrder.includes(getCell(r,roleCol).toUpperCase())) { startRow = r; break; }
+    }
+    if (startRow === -1) {
+      for (let r = 3; r < rows.length; r++) { if (getCell(r,nameCol)) { startRow = r; break; } }
+    }
     if (startRow === -1) throw new Error("Tidak menemukan baris data staff");
-    
     let endRow = startRow;
-    for (let r = startRow; r < rows.length; r++) { if (getCell(r, 1).length > 0) { endRow = r; } else { let emptyCount = 0; for (let i = r; i <= Math.min(r + 2, rows.length - 1); i++) { if (!getCell(i, 1)) emptyCount++; } if (emptyCount >= 3) break; } }
-    
-    const tanggalListRaw = [];
-    for (let col = 4; col < totalCols; col++) { const raw = getCell(tanggalRowIndex, col); if (!raw) continue; const dateObj = parseDateFromRaw(raw); if (dateObj && !isNaN(dateObj.getTime())) { tanggalListRaw.push({ dateObj, colIndex: col }); } }
-    
+    for (let r = startRow; r < rows.length; r++) {
+      if (getCell(r,nameCol)) endRow = r;
+      else if (r + 2 < rows.length && !getCell(r+1,nameCol) && !getCell(r+2,nameCol)) break;
+    }
+    // Select the header row with the most valid dates, not numeric summary cells.
+    let tanggalListRaw = [];
+    for (let r = 0; r < Math.min(startRow, 15); r++) {
+      const dates = [];
+      for (let col = firstShiftCol; col < totalCols; col++) {
+        const cell = rows[r]?.c?.[col];
+        const raw = getCell(r,col);
+        if (!raw) continue;
+        const dateObj = parseDateFromRaw(String(cell?.v ?? raw).startsWith("Date(") ? cell.v : raw);
+        if (dateObj && !isNaN(dateObj.getTime()) && dateObj.getFullYear() >= 2000 && dateObj.getFullYear() <= 2100) dates.push({dateObj, colIndex: col});
+      }
+      if (dates.length > tanggalListRaw.length) tanggalListRaw = dates;
+    }
+    if (!tanggalListRaw.length) throw new Error("Tidak menemukan baris tanggal");
+
     const todayCheck = getTodayLocalDate();
     let minAllowedDate;
     if (todayCheck.getDate() <= 4) {
@@ -1376,7 +1402,7 @@ function fetchData(isRefresh) {
     }))].sort();
     
     const staffData = [];
-    for (let row = startRow; row <= endRow; row++) { const nama = getCell(row, 1); if (!nama) continue; const role = getCell(row, 3).toUpperCase(); const shiftsMap = {}; for (let col = 4; col < totalCols; col++) { shiftsMap[col] = getCell(row, col); } staffData.push({ nama, role, shiftsByCol: shiftsMap }); }
+    for (let row = startRow; row <= endRow; row++) { const nama = getCell(row, nameCol); if (!nama) continue; const role = getCell(row, roleCol).toUpperCase(); const shiftsMap = {}; for (let col = firstShiftCol; col < totalCols; col++) { shiftsMap[col] = getCell(row, col); } staffData.push({ nama, role, shiftsByCol: shiftsMap }); }
     masterStaffRows = staffData;
     
     const today = getTodayLocalDate(); let defaultIdx = masterTanggalList.findIndex(t => t.dateObj.getTime() === today.getTime());
