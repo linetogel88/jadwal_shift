@@ -2263,7 +2263,6 @@ body.full .dateModes{height:35px}
 .matrix thead .calbtn b{display:flex;align-items:baseline;justify-content:center;gap:4px;line-height:1.35}
 .calbtn b small{font-size:.706rem;font-weight:600;letter-spacing:0}
 .matrix thead .calbtn[aria-current="date"]:not(:hover) small{font-weight:700}
-.matrix thead th.monthStart:not(.chosen){box-shadow:inset 3px 0 #bd6068}
 #visible{white-space:nowrap;font-variant-numeric:tabular-nums}
 @media (max-width:1320px) {
   .dateModes button{font-size:.8125rem;padding:0 9px;gap:4px}
@@ -2325,6 +2324,53 @@ body.full .dateModes{height:35px}
   .headline,.period{gap:5px}
   .headline{padding-block:5px}
   .headline .group,.dateModes{height:34px}
+}
+/* Satu garis emas mengikuti kolom awal bulan dari judul hingga ringkasan. */
+.matrix{
+  --bandH:27px;
+  --monthLine:linear-gradient(90deg,#b26a1c 0 15%,#ffdc87 15% 77%,#e19a30 77%);
+}
+.matrix thead th.monthBand{
+  top:0;height:var(--bandH);padding:0;
+  background:#630f1c;color:#ffefdc;
+  border-bottom:1px solid #c77479;border-right:0;
+  font-size:.8125rem;font-weight:700;letter-spacing:.015em
+}
+.matrix thead th.monthBand:nth-last-child(even){background:#490e19}
+.matrix thead tr.dayLine th.dateHead{top:var(--bandH)}
+.matrix .monthTitle{
+  position:absolute;top:50%;left:0;transform:translate(-50%,-50%);
+  white-space:nowrap;line-height:1.1;pointer-events:none;
+}
+.monthTitle abbr{display:none;font-size:.714rem;letter-spacing:0}
+.monthTitle.shortMonth abbr{display:inline}
+.monthTitle.shortMonth span{display:none}
+.matrix tbody td.monthStart,.matrix .sectionRow th{position:relative}
+.matrix .monthStart::before,.matrix .monthRule{
+  content:"";position:absolute;top:0;bottom:-1px;left:-2px;width:4px;
+  background:var(--monthLine);z-index:1;pointer-events:none
+}
+.matrix thead th.dateHead.monthStart::before{bottom:-3px}
+.matrix tfoot td.monthStart::before{top:-1px;bottom:0}
+.matrix .monthRule{
+  left:calc(var(--fixed) + (100% - var(--fixed)) * var(--before) / var(--n) - 2px);
+  top:-1px;bottom:-1px;z-index:0
+}
+.matrix .sectionTitle{z-index:1}
+.matrix .sectionTitle::before{
+  content:"";position:absolute;top:50%;left:0;height:32px;
+  width:var(--fixed);background:var(--tint);transform:translateY(-50%);z-index:-1
+}
+.matrix .sectionTitle > :is(strong,.hours,.staffTotal,.roleCount){
+  background:var(--tint);box-shadow:0 0 0 4px var(--tint)
+}
+.matrix .sectionTitle .hours:empty{display:none}
+#gridbox:has(.monthBand){scroll-padding-top:91px}
+.compact .matrix{--bandH:24px}
+@media(max-width:680px){
+  .matrix{--bandH:24px}
+  .matrix thead th.monthBand{font-size:.75rem}
+  .matrix .monthStart::before,.matrix .monthRule{width:3px}
 }
 </style>
 <main class="wrap">
@@ -2654,7 +2700,39 @@ body.full .dateModes{height:35px}
       }
       return !marked;
     };
-    function drawGroups(list,days){
+    // Hitung awal setiap bulan dari tanggal yang benar-benar ditampilkan.
+    function monthLayout(days){
+      const bands=[],classes=[];
+      days.forEach((day,index)=>{
+        const key=monthOf(day);
+        const start=!index||key!==bands[bands.length-1].key;
+        if(start)bands.push({key,index,length:0});
+        bands[bands.length-1].length++;
+        classes.push((day===focusDay?'chosen ':'')+(start&&index?'monthStart':''));
+      });
+      const labels=bands.length<2?'':bands.map(({key,index,length})=>
+        `<th scope="colgroup" colspan="${length}" class="monthBand${index?' monthStart':''}" data-first="${index}" aria-label="${monthLabel(key)}"><span class="monthTitle" aria-hidden="true"><span>${monthLabel(key)}</span><abbr>${moName(key).slice(0,3)} ${key.slice(0,4)}</abbr></span></th>`
+      ).join('');
+      const rules=bands.slice(1).map(({index})=>
+        `<span class="monthRule" style="--before:${index}" aria-hidden="true"></span>`
+      ).join('');
+      return {classes,labels,rules};
+    }
+    // Pusatkan nama bulan di bagian yang terlihat, termasuk saat tabel digeser.
+    function placeMonthLabels(el,width,space){
+      const start=el.scrollLeft,end=start+space;
+      for(const cell of el.querySelectorAll('.monthBand')){
+        const x=Number(cell.dataset.first)*width;
+        const left=Math.max(x,start),right=Math.min(x+cell.colSpan*width,end);
+        const span=cell.firstElementChild;
+        const size=Math.max(0,right-left);
+        span.hidden=size<66;
+        if(span.hidden)continue;
+        span.classList.toggle('shortMonth',size<134);
+        span.style.left=((left+right)/2-x)+'px';
+      }
+    }
+    function drawGroups(list,days,months){
       const groups = [...kinds, 'misc','none'];
       return groups.map(k=>{
         const members = list.filter(s=>kind(s.cells[focusDay])===k);
@@ -2666,7 +2744,7 @@ body.full .dateModes{height:35px}
           return amount ? `<span>${esc(role)} <b>${amount}</b></span>` : '';
         }).join('');
         const heading = `<tr class="sectionRow ${k}"><th scope="rowgroup" colspan="${days.length+2}">
-          <div class="sectionTitle">
+          ${months.rules}<div class="sectionTitle">
             <strong>${icon(t.icon)}${title}</strong>
             <span class="hours">${t.time?t.time.slice(0,13):''}</span>
             <span class="staffTotal">${members.length} staf</span>
@@ -2675,7 +2753,7 @@ body.full .dateModes{height:35px}
         </th></tr>`;
         const entries=members.map(s=>{
           const code=keyRole(s.role);
-          const cells=days.map(day=>`<td class="${day===focusDay?'chosen':''}">${chip(s,day)}</td>`).join('');
+          const cells=days.map((day,i)=>`<td class="${months.classes[i]}">${chip(s,day)}</td>`).join('');
           return `<tr class="staffRow team${code}"><th class="name" scope="row">${person(s)}</th><td class="role">${roleTag(s)}</td>${cells}</tr>`;
         }).join('');
         return `<tbody class="shiftGroup" aria-label="${title} · ${fullDate(focusDay)}">${heading}${entries}</tbody>`;
@@ -2683,15 +2761,15 @@ body.full .dateModes{height:35px}
     }
     function gridView(staff,days){
      const sums=days.map(d=>counts(staff,d));
-     const active=d=>d===focusDay?'chosen':'';
-     const head=days.map((d,i)=>`<th scope="col" class="${active(d)} ${i>0&&monthOf(days[i-1])!==monthOf(d)?'monthStart':''} ${wd(d)==='Minggu'?'sun':''}"><button class="calbtn" title="${fullDate(d)} · Buka shift harian" data-day="${d}" aria-label="${fullDate(d)}" ${d===referenceDate?'aria-current="date"':''}>${wd(d).slice(0,3)}<b>${d.slice(-2)}<small>${moName(d).slice(0,3)}</small></b></button></th>`).join('');
-     const rows=drawGroups(staff,days);
-     const nums=expanded?`<tbody class="sumrows">${kinds.map(k=>`<tr class="${k}"><th class="both" colspan="2" scope="row">${icon(types[k].icon)}${types[k].label}</th>${days.map((d,i)=>`<td><button data-totals="${d}" aria-label="${fullDate(d)} · ${types[k].label} ${sums[i][k]}">${sums[i][k]}</button></td>`).join('')}</tr>`).join('')}</tbody>`:'';
-     const totals=days.map((d,i)=>`<td class="${active(d)}"><button class="totals" title="Rincian per role · ${fullDate(d)}" data-totals="${d}" aria-label="${fullDate(d)}. Pagi ${sums[i].pagi}, malam ${sums[i].malam}. Rincian per role">${['pagi','malam'].map(k=>`<span class="${k}">${icon(types[k].icon)}${sums[i][k]}</span>`).join('')}</button></td>`).join('');
+     const months=monthLayout(days);
+     const head=days.map((d,i)=>`<th scope="col" class="dateHead ${months.classes[i]} ${wd(d)==='Minggu'?'sun':''}"><button class="calbtn" title="${fullDate(d)} · Buka shift harian" data-day="${d}" aria-label="${fullDate(d)}" ${d===referenceDate?'aria-current="date"':''}>${wd(d).slice(0,3)}<b>${d.slice(-2)}<small>${moName(d).slice(0,3)}</small></b></button></th>`).join('');
+     const rows=drawGroups(staff,days,months);
+     const nums=expanded?`<tbody class="sumrows">${kinds.map(k=>`<tr class="${k}"><th class="both" colspan="2" scope="row">${icon(types[k].icon)}${types[k].label}</th>${days.map((d,i)=>`<td class="${months.classes[i]}"><button data-totals="${d}" aria-label="${fullDate(d)} · ${types[k].label} ${sums[i][k]}">${sums[i][k]}</button></td>`).join('')}</tr>`).join('')}</tbody>`:'';
+     const totals=days.map((d,i)=>`<td class="${months.classes[i]}"><button class="totals" title="Rincian per role · ${fullDate(d)}" data-totals="${d}" aria-label="${fullDate(d)}. Pagi ${sums[i].pagi}, malam ${sums[i].malam}. Rincian per role">${['pagi','malam'].map(k=>`<span class="${k}">${icon(types[k].icon)}${sums[i][k]}</span>`).join('')}</button></td>`).join('');
      return `<div id="gridbox" tabindex="0" class="scroller" role="region" aria-label="Jadwal shift ${rangeCaption(days[0],days[days.length-1],false)}">
      <table class="matrix" style="--n:${days.length}" aria-label="Shift per staf dan tanggal">
      <colgroup><col><col><col span="${days.length}"></colgroup>
-     <thead><tr><th scope="col" class="name" aria-sort="${order===0?'none':order===1?'ascending':'descending'}"><button class="sort" data-sort title="Urutkan nama staf">Nama staf ${icon(order===0?'sort':order===1?'up':'down')}</button></th><th scope="col" class="role">Role</th>${head}</tr></thead>
+     <thead><tr><th scope="col" rowspan="${months.labels?2:1}" class="name" aria-sort="${order===0?'none':order===1?'ascending':'descending'}"><button class="sort" data-sort title="Urutkan nama staf">Nama staf ${icon(order===0?'sort':order===1?'up':'down')}</button></th><th scope="col" rowspan="${months.labels?2:1}" class="role">Role</th>${months.labels?months.labels+'</tr><tr class="dayLine">':''}${head}</tr></thead>
      ${nums}${rows}<tfoot><tr><th class="both" colspan="2" scope="row"><button class="detailbtn" data-summary aria-expanded="${expanded}">${icon('chart')} Ringkasan ${icon(expanded?'down':'up')}</button></th>${totals}</tr></tfoot></table></div>
      <div class="foot"><span id="tip"></span><div class="paging"><button class="btn icon" title="Geser ke kiri" aria-label="Geser ke kiri" id="earlier">${icon('left')}</button><span id="visible"></span><button class="btn icon" title="Geser ke kanan" aria-label="Geser ke kanan" id="later">${icon('right')}</button></div></div>`;
     }
@@ -2706,7 +2784,7 @@ body.full .dateModes{height:35px}
     function geometry(){
      const el=$('gridbox'),row=el.querySelector('thead tr');
      const fixed=row.children[0].offsetWidth+row.children[1].offsetWidth;
-     const width=row.children[2].getBoundingClientRect().width;
+     const width=el.querySelector('th.dateHead').getBoundingClientRect().width;
      return {el,fixed,width,space:el.clientWidth-fixed};
     }
     function xFor(i){
@@ -2716,6 +2794,7 @@ body.full .dateModes{height:35px}
     function updateRange(){
      if(!$('gridbox'))return;
      const {el,space,width}=geometry(),days=shownDates;
+     placeMonthLabels(el,width,space);
      const begin=Math.max(0,Math.floor((el.scrollLeft+1)/width)),end=Math.min(days.length-1,Math.ceil((el.scrollLeft+space-1)/width)-1);
      if(!days[begin]||!days[end])return;
      $('visible').textContent=rangeCaption(days[begin],days[end],window.innerWidth<560);
