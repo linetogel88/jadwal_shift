@@ -2243,12 +2243,99 @@ button.solid:hover{background:#8d0e1a}
  .headline{padding-block:6px}.tools{padding-block:5px}#gridbox{min-height:185px}
 }
 
+/* Pilihan rentang tanggal khusus tabel. */
+.dateModes {
+  flex:none;display:flex;align-items:stretch;gap:3px;padding:3px;height:40px;
+  background:#310c13;border:1px solid #ffffff48;border-radius:10px
+}
+.dateModes button {
+  border-radius:7px;gap:6px;padding:0 12px;color:#f5dfe1;font-size:.85rem;
+  letter-spacing:-.012em;font-weight:600;white-space:nowrap
+}
+.dateModes svg{width:16px;height:16px}
+.dateModes button:enabled:hover{background:#671922;color:white}
+.dateModes button[aria-pressed="true"],.dateModes button[aria-pressed="true"]:hover {
+  color:white;background:linear-gradient(180deg,#cc2231,#a00817);
+  box-shadow:inset 0 0 0 1px #ff9d9d66,0 1px 4px #28060b66
+}
+.dateModes button:focus-visible{outline:2px solid #ffe4ad}
+body.full .dateModes{height:35px}
+.matrix thead .calbtn b{display:flex;align-items:baseline;justify-content:center;gap:4px;line-height:1.35}
+.calbtn b small{font-size:.706rem;font-weight:600;letter-spacing:0}
+.matrix thead .calbtn[aria-current="date"]:not(:hover) small{font-weight:700}
+.matrix thead th.monthStart:not(.chosen){box-shadow:inset 3px 0 #bd6068}
+#visible{white-space:nowrap;font-variant-numeric:tabular-nums}
+@media (max-width:1320px) {
+  .dateModes button{font-size:.8125rem;padding:0 9px;gap:4px}
+  .dateModes svg{width:15px;height:15px}
+  .headline{gap:10px}
+  .period{gap:9px}
+  .period .group .pick{padding-inline:9px;gap:7px}
+  .period .group .dayChoice{min-width:83px}
+  .period .group .monthChoice{min-width:146px}
+}
+@media (max-width:1190px) {
+  .headline{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding-block:13px}
+  #exitTable{grid-row:1;grid-column:2}
+  .line{justify-content:flex-start}
+  .period{grid-column:1/-1;grid-row:2;width:100%;justify-content:space-between}
+  .dateModes{flex:1;max-width:500px}
+  .dateModes button{flex:1 1 auto}
+  .period .group{flex:1;max-width:406px}
+  .period .group .dayChoice{flex:.8}
+  .period .group .monthChoice{flex:1.28}
+  .period .group .icon{width:33px}
+}
+@media (max-width:825px) {
+  .dateModes button{padding-inline:7px}
+  .dateModes i{display:none}
+  .period .group .pick{padding-inline:6px;min-width:0;font-size:.8125rem}
+  .period .group .dayChoice{min-width:69px}
+  .period .group .monthChoice{min-width:125px}
+}
+@media (max-width:680px) {
+  .headline{gap:8px;padding-block:10px}
+  .period{display:flex;flex-direction:column;align-items:stretch;gap:8px}
+  .dateModes,.period .group{flex:none;width:100%;max-width:none}
+  .period .group .icon,.headline .period .group .icon{width:37px}
+  .headline .period .group .pick{font-size:.875rem;gap:6px}
+  .period .group .dayChoice{flex:.75}
+  .period .group .monthChoice{flex:1.25}
+  .period .group .dayChoice i{display:inline-flex}
+  .dateModes{height:38px}
+  .dateModes button{padding:0 4px;font-size:.8125rem}
+  .dateModes i{display:inline-flex}
+  .dateModes svg{width:14px;height:14px}
+  .foot{gap:5px}
+  .paging{margin-left:auto}
+}
+@media (max-width:460px) {
+  .dateModes i{display:none}
+  .dateModes button{font-size:.79rem;letter-spacing:-.018em}
+  .foot #tip{max-width:92px}
+}
+@media (max-width:365px) {
+  .dateModes button{font-size:.744rem;padding-inline:2px}
+  .headline .period .group .pick{font-size:.8rem}
+  .headline .period .group .icon{width:30px}
+  .foot #tip{display:none}
+  .paging{width:100%;justify-content:space-between}
+}
+@media (max-height:570px) {
+  .headline,.period{gap:5px}
+  .headline{padding-block:5px}
+  .headline .group,.dateModes{height:34px}
+}
 </style>
 <main class="wrap">
   <div class="headline">
     <div class="line"><h1 id="title">Jadwal Shift</h1><span class="count" id="count" hidden></span></div>
     <div class="period" id="dates" hidden>
-      <button id="today" class="btn today">Hari ini</button>
+      <div class="dateModes" role="group" aria-label="Rentang tanggal">
+        <button type="button" id="today" data-range="upcoming" aria-pressed="true" title="Hari ini dan tanggal berikutnya"><i data-i="cal"></i>Mulai hari ini</button>
+        <button type="button" id="allDays" data-range="all" aria-pressed="false" title="Seluruh jadwal yang tersedia"><i data-i="grid"></i>Semua tanggal</button>
+        <button type="button" id="pastDays" data-range="past" aria-pressed="false" title="Jadwal sebelum hari ini"><i data-i="history"></i>Hari sebelumnya</button>
+      </div>
       <div class="group">
         <button class="icon" id="prev" aria-label="Sebelumnya"><i data-i="left"></i></button>
         <label class="pick dayChoice"><span id="dayText"></span><i data-i="down"></i><select id="selectDay" aria-label="Tanggal pengelompokan shift"></select></label>
@@ -2369,6 +2456,7 @@ button.solid:hover{background:#8d0e1a}
     const clean=v=>String(v??'').trim().replace(/\s+/g,' ');
     const upper=v=>clean(v).toUpperCase();
     const iconPaths={
+     history:'<path d="M3 5v5h5M3.4 10a9 9 0 1 1 1.4 7M12 7v5l3.5 2"/>',
      compact:'<path d="M3 5h18M3 10h18M3 15h18M3 20h18"/>',
      grid:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M10 10v10M16 10v10"/>',
      cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4m8-4v4M8 14h2m4 0h2M8 17h2"/>',
@@ -2417,10 +2505,56 @@ button.solid:hover{background:#8d0e1a}
     const monthLabel=d=>moName(d)+' '+d.slice(0,4);
     const fullDate=d=>wd(d)+', '+Number(d.slice(-2))+' '+monthLabel(d);
     const shortDate=d=>wd(d)+', '+Number(d.slice(-2))+' '+moName(d).slice(0,3)+' '+d.slice(0,4);
-    const nearest=(list,d)=>list.reduce((a,b)=>Math.abs(Date.parse(a)-Date.parse(d))<=Math.abs(Date.parse(b)-Date.parse(d))?a:b);
     let model=null,focusDay='',filter='',shiftFilter='',order=0,expanded=false;
     let timer, savedLeft=0,savedTop=0,activeStaff=null,pending=null;
+    // Gunakan tanggal lokal dari halaman harian dan hanya jadwal yang sudah dimuat.
+    let rangeMode='upcoming',referenceDate='',shownDates=[];
     const monthDates=()=>model.dates.filter(d=>monthOf(d)===monthOf(focusDay));
+    function rangeDates(mode){
+      if(mode==='all')return model.dates;
+      return model.dates.filter(d=>mode==='past'?d<referenceDate:d>=referenceDate);
+    }
+    function setRange(mode,preferred=''){
+      referenceDate=today();
+      rangeMode=mode;
+      shownDates=rangeDates(mode);
+      if(!shownDates.length){
+        rangeMode='all';
+        shownDates=model.dates;
+      }
+      focusDay=shownDates.includes(preferred)?preferred:
+        (mode==='past'||(mode==='upcoming'&&rangeMode==='all')?shownDates[shownDates.length-1]:shownDates[0]);
+    }
+    function changeRange(mode){
+      if(!model)return;
+      setRange(mode);
+      render('focus');
+      if(mode==='upcoming'&&focusDay!==referenceDate)
+        toast('Jadwal hari ini belum tersedia. Menampilkan '+shortDate(focusDay)+'.');
+    }
+    function selectDate(day){
+      if(!model.dates.includes(day))return;
+      const mode=rangeMode==='all'?'all':day<today()?'past':'upcoming';
+      setRange(mode,day);
+      render('focus');
+    }
+    function updateModeButtons(){
+      for(const b of document.querySelectorAll('[data-range]')){
+        const key=b.dataset.range;
+        b.setAttribute('aria-pressed',String(key===rangeMode));
+        b.disabled=key!=='all'&&!rangeDates(key).length;
+      }
+      $('pastDays').title=$('pastDays').disabled?'Belum ada jadwal sebelum hari ini':'Jadwal sebelum hari ini';
+      $('today').title=$('today').disabled?'Belum ada jadwal mulai hari ini':'Hari ini dan tanggal berikutnya';
+    }
+    const dateStamp=d=>Number(d.slice(-2))+' '+moName(d).slice(0,3);
+    function rangeCaption(first,last,short){
+      const year=d=>short?'':' '+d.slice(0,4);
+      if(first===last)return dateStamp(first)+year(first);
+      if(monthOf(first)===monthOf(last))return Number(first.slice(-2))+'–'+dateStamp(last)+year(last);
+      const yearChanged=first.slice(0,4)!==last.slice(0,4);
+      return dateStamp(first)+(yearChanged?year(first):'')+' – '+dateStamp(last)+year(last);
+    }
     const roleIndex=r=>ROLE_ORDER.includes(r)?ROLE_ORDER.indexOf(r):4;
     const nameStyle=n=>n===upper(n)?n.toLocaleLowerCase('id').replace(/(^|[\s-])(\p{L})/gu,(_,a,b)=>a+b.toUpperCase()):n;
     const initials=n=>n.split(/\s+/).slice(0,2).map(x=>Array.from(x)[0]).join('').toUpperCase();
@@ -2437,10 +2571,12 @@ button.solid:hover{background:#8d0e1a}
      staff.sort((a,b)=>roleIndex(a.role)-roleIndex(b.role));
      staff.forEach((s,i)=>s.id=i);
      model={dates,staff,roles:[],months:[...new Set(dates.map(monthOf))]};
-     const seek=!before?dataset.selected:old;
-     focusDay=dates.includes(seek)?seek:nearest(dates,seek);
+     const previousStart=shownDates[0];
+     const newDay=referenceDate!==today();
+     setRange(before?rangeMode:'upcoming',before&&!(newDay&&rangeMode==='upcoming')?old:'');
      $('dates').hidden=false;$('toolbar').hidden=false;$('count').hidden=false;
-     render(!before||old!==focusDay?'focus':'keep');
+     render(!before||old!==focusDay||previousStart!==shownDates[0]?'focus':'keep');
+     if(!before&&focusDay!==referenceDate)toast('Jadwal hari ini belum tersedia. Menampilkan '+shortDate(focusDay)+'.');
     }
     function prepareRoster(days){
      const roster=model.staff.filter(s=>available(s,days));
@@ -2485,7 +2621,7 @@ button.solid:hover{background:#8d0e1a}
      if(!model)return;
      const grid=$('gridbox');
      if(grid){savedLeft=grid.scrollLeft;savedTop=grid.scrollTop}
-     const days=monthDates();
+     const days=shownDates;
      prepareRoster(days);
      const current=visibleStaff();
      $('count').innerHTML=icon('users')+current.length+' staf';
@@ -2493,13 +2629,15 @@ button.solid:hover{background:#8d0e1a}
      $('role').parentElement.classList.toggle('selected',!!filter);
      $('clear').hidden=!$('search').value;$('shortcut').hidden=!$('clear').hidden;
      $('legend').innerHTML=kinds.map(k=>`<button type="button" data-shift="${k}" class="${k}" aria-pressed="${shiftFilter===k}" title="${shiftFilter===k?'Tampilkan semua shift':'Filter '+types[k].label+' · '+shortDate(focusDay)}">${icon(types[k].icon)}${types[k].label}</button>`).join('');
+     updateModeButtons();
      periodChoices();
     
      $('content').innerHTML=!current.length?`<div class="message" id="empty">${icon('search')}<h2>${model.activeIds.size?'Tidak ada staf yang cocok':'Tidak ada staf untuk tanggal ini'}</h2>${(filter||shiftFilter||$('search').value)?'<button class="btn" data-reset>Hapus filter</button>':''}</div>`:gridView(current,days);
+     if(mode==='focus')savedLeft=null;
      if($('gridbox')){
       const el=$('gridbox');
       fitGrid();
-      el.scrollLeft=mode==='focus'||mode==='month'?xFor(days.indexOf(focusDay)):savedLeft;
+      el.scrollLeft=savedLeft??xFor(days.indexOf(focusDay));
       el.scrollTop=mode==='keep'?savedTop:0;
       el.addEventListener('scroll',updateRange,{passive:true});dragGrid(el);updateRange();
      }
@@ -2546,11 +2684,11 @@ button.solid:hover{background:#8d0e1a}
     function gridView(staff,days){
      const sums=days.map(d=>counts(staff,d));
      const active=d=>d===focusDay?'chosen':'';
-     const head=days.map(d=>`<th scope="col" class="${active(d)} ${wd(d)==='Minggu'?'sun':''}"><button class="calbtn" title="${fullDate(d)} · Buka shift harian" data-day="${d}" aria-label="${fullDate(d)}" ${d===today()?'aria-current="date"':''}>${wd(d).slice(0,3)}<b>${d.slice(-2)}</b></button></th>`).join('');
+     const head=days.map((d,i)=>`<th scope="col" class="${active(d)} ${i>0&&monthOf(days[i-1])!==monthOf(d)?'monthStart':''} ${wd(d)==='Minggu'?'sun':''}"><button class="calbtn" title="${fullDate(d)} · Buka shift harian" data-day="${d}" aria-label="${fullDate(d)}" ${d===referenceDate?'aria-current="date"':''}>${wd(d).slice(0,3)}<b>${d.slice(-2)}<small>${moName(d).slice(0,3)}</small></b></button></th>`).join('');
      const rows=drawGroups(staff,days);
      const nums=expanded?`<tbody class="sumrows">${kinds.map(k=>`<tr class="${k}"><th class="both" colspan="2" scope="row">${icon(types[k].icon)}${types[k].label}</th>${days.map((d,i)=>`<td><button data-totals="${d}" aria-label="${fullDate(d)} · ${types[k].label} ${sums[i][k]}">${sums[i][k]}</button></td>`).join('')}</tr>`).join('')}</tbody>`:'';
      const totals=days.map((d,i)=>`<td class="${active(d)}"><button class="totals" title="Rincian per role · ${fullDate(d)}" data-totals="${d}" aria-label="${fullDate(d)}. Pagi ${sums[i].pagi}, malam ${sums[i].malam}. Rincian per role">${['pagi','malam'].map(k=>`<span class="${k}">${icon(types[k].icon)}${sums[i][k]}</span>`).join('')}</button></td>`).join('');
-     return `<div id="gridbox" tabindex="0" class="scroller" role="region" aria-label="Jadwal shift ${monthLabel(focusDay)}">
+     return `<div id="gridbox" tabindex="0" class="scroller" role="region" aria-label="Jadwal shift ${rangeCaption(days[0],days[days.length-1],false)}">
      <table class="matrix" style="--n:${days.length}" aria-label="Shift per staf dan tanggal">
      <colgroup><col><col><col span="${days.length}"></colgroup>
      <thead><tr><th scope="col" class="name" aria-sort="${order===0?'none':order===1?'ascending':'descending'}"><button class="sort" data-sort title="Urutkan nama staf">Nama staf ${icon(order===0?'sort':order===1?'up':'down')}</button></th><th scope="col" class="role">Role</th>${head}</tr></thead>
@@ -2572,14 +2710,15 @@ button.solid:hover{background:#8d0e1a}
      return {el,fixed,width,space:el.clientWidth-fixed};
     }
     function xFor(i){
-     const {width,space}=geometry();return Math.max(0,(i-Math.floor((space/width-1)/2))*width);
+     const {width,space}=geometry();
+     return rangeMode==='past'?Math.max(0,(i+1)*width-space):Math.max(0,i*width);
     }
     function updateRange(){
      if(!$('gridbox'))return;
-     const {el,space,width}=geometry(),days=monthDates();
+     const {el,space,width}=geometry(),days=shownDates;
      const begin=Math.max(0,Math.floor((el.scrollLeft+1)/width)),end=Math.min(days.length-1,Math.ceil((el.scrollLeft+space-1)/width)-1);
      if(!days[begin]||!days[end])return;
-     $('visible').textContent=Number(days[begin].slice(-2))+(begin===end?'':'–'+Number(days[end].slice(-2)))+' '+moName(focusDay).slice(0,3)+(window.innerWidth<490&&!document.body.classList.contains('full')?'':' '+focusDay.slice(0,4));
+     $('visible').textContent=rangeCaption(days[begin],days[end],window.innerWidth<560);
      $('earlier').disabled=el.scrollLeft<=1;
      $('later').disabled=el.scrollLeft+el.clientWidth>=el.scrollWidth-1;
      $('tip').textContent=window.innerWidth>680?'Klik nama untuk profil atau tanggal untuk shift harian.':'Geser untuk lihat tanggal';
@@ -2636,15 +2775,17 @@ button.solid:hover{background:#8d0e1a}
      modal('Ringkasan per role',fullDate(d)+' · '+members.length+' staf',`<div class="scroller"><table class="breakdown"><thead><tr><th>Role</th>${kinds.map(k=>`<th>${types[k].short||types[k].label}</th>`).join('')}</tr></thead><tbody>${groups.map(([role,list])=>row(role,list)).join('')}</tbody><tfoot>${row('Total',members)}</tfoot></table></div>${extra?`<div class="subtle">${extra}</div>`:''}<button class="btn solid" data-day="${d}">Lihat shift harian</button>`);
     }
     function jumpToday(){
-     if(!model)return;
-    
-     focusDay=nearest(model.dates,today());render('focus');
-     if(focusDay!==today())toast('Tanggal hari ini belum tersedia. Menampilkan '+shortDate(focusDay)+'.');
+     changeRange('upcoming');
     }
     function choosePeriod(val){
-     const dates=model.dates.filter(d=>monthOf(d)===val);
-     focusDay=dates.includes(today())?today():dates[0];
-     render('month');
+     const days=model.dates.filter(d=>monthOf(d)===val);
+     if(!days.length)return;
+     const inView=days.filter(d=>shownDates.includes(d));
+     if(!inView.length){
+      selectDate(days[days.length-1]<today()?days[days.length-1]:days[0]);
+      return;
+     }
+     selectDate(rangeMode==='past'?inView[inView.length-1]:inView[0]);
     }
     function step(n){
      const target=model.months[model.months.indexOf(monthOf(focusDay))+n];
@@ -2660,21 +2801,24 @@ button.solid:hover{background:#8d0e1a}
     $('search').oninput=()=>render('filter');
     $('clear').onclick=()=>{$('search').value='';render('filter');$('search').focus()};
     $('role').onchange=e=>{filter=e.target.value;render('filter')};
-    $('selectDay').onchange=e=>{focusDay=e.target.value;render('focus')};
+    $('selectDay').onchange=e=>selectDate(e.target.value);
     $('period').onchange=e=>choosePeriod(e.target.value);
     $('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
     $('today').onclick=jumpToday;
+    $('allDays').onclick=()=>changeRange('all');
+    $('pastDays').onclick=()=>changeRange('past');
     $('exitTable').onclick=leave;
     function density(on,save=true){
      const b=$('compact'),grid=$('gridbox');
-     const center=grid?(grid.scrollLeft+geometry().space/2)/geometry().width:0;
+     const first=grid?Math.max(0,Math.round(grid.scrollLeft/geometry().width)):0;
+     const atEnd=grid&&grid.scrollLeft>0&&grid.scrollLeft+grid.clientWidth>=grid.scrollWidth-1;
      const row=grid?grid.scrollTop/parseFloat(getComputedStyle(grid).getPropertyValue('--h')):0;
      document.body.classList.toggle('compact',on);
      b.setAttribute('aria-pressed',String(on));
      b.title=on?'Ukuran normal':'Tabel ringkas';
      b.setAttribute('aria-label',b.title);
      if(grid){
-      fitGrid();const g=geometry();grid.scrollLeft=Math.round(center-g.space/2/g.width)*g.width;
+      fitGrid();grid.scrollLeft=atEnd?grid.scrollWidth:first*geometry().width;updateRange();
       grid.scrollTop=row*parseFloat(getComputedStyle(grid).getPropertyValue('--h'));
      }
      if(save){try{window.localStorage.setItem('lt-original-table-compact',String(on))}catch{}}
