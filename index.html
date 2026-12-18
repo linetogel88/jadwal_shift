@@ -1586,6 +1586,82 @@ html:has(#ltTableDialog[open]){overflow:hidden}
   #ltTableBtn svg {display:none}
   .lt-search-row .search-input {font-size:13px;padding-inline:6px 31px}
 }
+/* Satu panah emas untuk tombol tabel. Tidak mengubah area klik. */
+#ltTableBtn {
+  position:relative;
+  overflow:visible;
+  --ltArrow:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 56'%3E%3Cdefs%3E%3ClinearGradient id='top' gradientUnits='userSpaceOnUse' x1='12' y1='13' x2='26' y2='49'%3E%3Cstop stop-color='%23ffad28'/%3E%3Cstop offset='.31' stop-color='%23ffdd72'/%3E%3Cstop offset='.53' stop-color='%23fffbcb'/%3E%3Cstop offset='.77' stop-color='%23ffce4f'/%3E%3Cstop offset='1' stop-color='%23f28b11'/%3E%3C/linearGradient%3E%3ClinearGradient id='base' gradientUnits='userSpaceOnUse' x1='92' y1='22' x2='98' y2='45'%3E%3Cstop stop-color='%23ffce46'/%3E%3Cstop offset='.29' stop-color='%23f4920a'/%3E%3Cstop offset='.62' stop-color='%23ffb420'/%3E%3Cstop offset='1' stop-color='%23ffef8f'/%3E%3C/linearGradient%3E%3ClinearGradient id='rim'%3E%3Cstop stop-color='%23ffb828' stop-opacity='0'/%3E%3Cstop offset='.33' stop-color='%23ffe484'/%3E%3Cstop offset='.66' stop-color='%23fffac5'/%3E%3Cstop offset='1' stop-color='%23ffb12c'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23top)' d='M2 12C23 54 54 18 90 18L81 3Q105 9 126 23Q104 31 86 49L92 30C56 30 20 68 2 12Z'/%3E%3Cpath fill='url(%23base)' d='M2 12C21 62 56 24 98 24L126 23Q104 31 86 49L92 30C56 30 20 68 2 12Z'/%3E%3Cpath fill='%23fff6b8' d='M81 3Q105 9 126 23Q104 12 86 6L91 18L90 18Z'/%3E%3Cpath fill='url(%23rim)' d='M4 16C26 53 55 17 90 18C53 22 24 57 4 16M6 31Q23 56 61 37Q23 59 6 31'/%3E%3Cpath fill='%23fff6aa' d='M86 49Q104 31 126 23Q103 34 86 49'/%3E%3Cpath fill='%23fff9cd' d='M40 10Q41 18 48 19Q41 20 40 28Q39 20 32 19Q39 18 40 10'/%3E%3Cpath fill='%23ffd059' d='M27 13Q27.6 17 31.5 17.6Q27.6 18 27 22Q26 18 22.5 17.6Q26 17 27 13M64 5Q64.6 8.6 68 9Q64.6 9.4 64 13Q63.4 9.4 60 9Q63.4 8.6 64 5'/%3E%3C/svg%3E");
+  --ltSize:116px;
+  --ltGap:23px;
+  --ltTurn:0deg;
+  --ltMoveX:13px;
+  --ltMoveY:0px;
+  animation:ltGoldPulse 2.55s ease-in-out infinite;
+}
+#ltTableBtn::before,#ltTableBtn::after {
+  position:absolute;
+  pointer-events:none;
+  user-select:none;
+}
+#ltTableBtn::before {
+  content:"Klik ini";
+  content:"Klik ini" / "";
+  right:calc(100% + var(--ltGap) + var(--ltSize) + 6px);
+  top:calc(50% - 11px);
+  color:#ffe6a5;
+  font-size:16px;
+  line-height:22px;
+  letter-spacing:-.025em;
+  font-weight:700;
+  text-shadow:0 1px 4px #480000;
+}
+#ltTableBtn::after {
+  content:"";
+  right:calc(100% + var(--ltGap));
+  top:50%;
+  width:var(--ltSize);
+  aspect-ratio:128/56;
+  transform:translateY(-50%) rotate(var(--ltTurn));
+  background:linear-gradient(113deg,transparent 39%,#ffffee50 46%,#fff 49%,#fffadd 51%,transparent 59%) 120% center / 270% 100% no-repeat,
+             var(--ltArrow) center / contain no-repeat;
+  -webkit-mask:var(--ltArrow) center / contain no-repeat;
+  mask:var(--ltArrow) center / contain no-repeat;
+  animation:ltGoldPoint 2.55s cubic-bezier(.35,0,.23,1) infinite,ltGoldShine 2.55s linear infinite;
+}
+@keyframes ltGoldPoint {
+  0%,13%,77%,100% {transform:translateY(-50%) rotate(var(--ltTurn))}
+  37%,46% {transform:translate(var(--ltMoveX),calc(-50% + var(--ltMoveY))) rotate(calc(var(--ltTurn) + 2deg))}
+}
+@keyframes ltGoldShine {
+  0%,8% {background-position:120% center,center}
+  43%,100% {background-position:-20% center,center}
+}
+@keyframes ltGoldPulse {
+  0%,29%,72%,100% {box-shadow:0 5px 14px #19000257,0 0 0 0 #ffc84800,0 0 0 #ffac1500}
+  42% {box-shadow:0 5px 14px #19000257,0 0 0 2px #ffda72,0 0 21px #ffb3219c}
+  65% {box-shadow:0 5px 14px #19000257,0 0 0 8px #ffc84800,0 0 26px #ffac1500}
+}
+@media (max-width:1250px) {
+  #ltTableBtn {--ltSize:78px;--ltGap:18px;--ltMoveX:10px}
+  #ltTableBtn::before {font-size:15px}
+}
+@media (max-width:1140px) {
+  .lt-search-row {margin-bottom:38px}
+  #ltTableBtn {--ltSize:48px;--ltTurn:-24deg;--ltMoveX:2px;--ltMoveY:-4px}
+  #ltTableBtn::before {top:calc(100% + 8px);right:calc(50% + 2px);font-size:13px;letter-spacing:-.01em}
+  #ltTableBtn::after {top:calc(100% + 20px);right:calc(50% - 48px)}
+}
+#ltTableBtn:is(:active,:focus-visible),
+#ltTableBtn:is(:active,:focus-visible)::after,
+html:has(#ltTableDialog[open]) #ltTableBtn,
+html:has(#ltTableDialog[open]) #ltTableBtn::after {animation:none}
+@media (hover:hover) {
+  #ltTableBtn:hover,#ltTableBtn:hover::after {animation:none}
+  #ltTableBtn:hover {box-shadow:0 0 0 2px #ffda72,0 0 18px #ffb32177}
+}
+@media (prefers-reduced-motion:reduce) {
+  #ltTableBtn,#ltTableBtn::after {animation:none}
+}
 </style>
 <dialog aria-label="Tabel Shift" id="ltTableDialog"></dialog>
 <template id="ltTableTemplate">
